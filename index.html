@@ -996,12 +996,13 @@
       <textarea id="acPregunta" placeholder="Ej.: Precio 2026 y 2027 de Franjuba, comparalos producto por producto con diferencia en € y %"></textarea>
       <div class="ac-chips" id="acChips"></div>
       <div class="ac-actions">
-        <button class="ac-btn primary" type="button" id="acWeb">Preguntar en Claude</button>
+        <a class="ac-btn primary" id="acPagina" href="https://claude.ai/artifact/T2V2dHcqzmh9ycTitxCCbs" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">Abrir página de consultas</a>
+        <button class="ac-btn" type="button" id="acWeb">Preguntar en un chat</button>
         <button class="ac-btn" type="button" id="acDesktop">Abrir en Claude Desktop</button>
         <button class="ac-btn" type="button" id="acCopiar">Copiar pregunta</button>
         <span class="ac-msg" id="acMsg"></span>
       </div>
-      <div class="ac-note">Necesitás tener agregado en tu Claude el conector <b>"Supabase consulta"</b> (solo lectura). Si al abrir Claude la pregunta no aparece escrita, tocá <b>Copiar pregunta</b> y pegala en el chat.</div>
+      <div class="ac-note"><b>Página de consultas:</b> se abre en Claude, escribís la pregunta y la respuesta aparece ahí mismo, sin ver el chat (si escribiste algo acá, queda copiado para pegarlo). <b>Preguntar en un chat:</b> abre un chat de Claude con la pregunta. En los dos casos hace falta el conector <b>"Supabase consulta"</b> (solo lectura).</div>
     </div>
   </div>
 
@@ -1853,6 +1854,10 @@
         var x=document.createElement('textarea'); x.value=t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); return Promise.resolve();
       }
       function avisar(t){ msg.style.color='#2e7d5b'; msg.textContent=t; setTimeout(function(){ msg.textContent=''; }, 6000); }
+      document.getElementById('acPagina').addEventListener('click', function(){
+        var q = ta.value.trim();
+        if(q){ copiar(q).then(function(){ avisar('Pregunta copiada: pegala en la página de consultas.'); }).catch(function(){}); }
+      });
       document.getElementById('acWeb').addEventListener('click', function(){
         var t = textoCompleto(); if(!t) return;
         copiar(t).catch(function(){});
