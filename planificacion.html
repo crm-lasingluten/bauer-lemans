@@ -67,6 +67,14 @@ input[type=file]{border:0;background:none;padding:0;width:auto;max-width:100%;fo
 .file button{border:0;background:none;cursor:pointer;padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .file button:first-child:hover{text-decoration:underline}
 .file .x{color:var(--muted);border-left:1px solid var(--line)}
+.paso{display:grid;grid-template-columns:22px 96px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.paso:first-child{border-top:0}
+.paso input{width:20px;height:20px;margin:1px 0 0;cursor:pointer;accent-color:var(--ink)}
+.paso .f1{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.paso .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.paso .de{display:block;text-align:left;padding:2px 0}
+.grupo{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px 6px;margin-bottom:14px}
+.grupo h2{font-size:18px;margin-bottom:4px}
 .muted{color:var(--muted);font-size:14px}
 .vacio{background:#fff;border:1px dashed #CFCAC3;border-radius:10px;padding:36px 20px;text-align:center}
 .vacio p{margin:0 0 14px}
@@ -83,7 +91,7 @@ dialog h2{font-size:21px;margin-bottom:16px}
 #lock a{display:inline-block;text-decoration:none;margin-top:8px}
 #mMsg{min-height:150px}
 .nuevo>*,.g2>*,.av>*{min-width:0}
-@media(max-width:640px){.nuevo,.g2{grid-template-columns:minmax(0,1fr)}.av{grid-template-columns:1fr auto}.av>div:nth-child(2){grid-column:1/-1;grid-row:2}.top h1{font-size:21px}}
+@media(max-width:640px){.nuevo,.g2{grid-template-columns:minmax(0,1fr)}.paso{grid-template-columns:22px minmax(0,1fr) auto}.paso .cu{grid-column:2/-1;grid-row:2}.av{grid-template-columns:1fr auto}.av>div:nth-child(2){grid-column:1/-1;grid-row:2}.top h1{font-size:21px}}
 </style>
 </head>
 <body>
@@ -93,8 +101,8 @@ dialog h2{font-size:21px;margin-bottom:16px}
 </header>
 <div id="lock" hidden><h2 id="lockT">Módulo privado</h2><p id="lockP">Entra desde el portal con un usuario que tenga acceso a Planificación.</p><a class="btn pri" href="https://crm-lasingluten.github.io/bauer-lemans/">Ir al portal</a></div>
 <main id="app" hidden>
-  <div class="bar">
-    <input id="q" type="search" placeholder="Buscar en actividades y avances" aria-label="Buscar">
+  <div class="bar" id="barra">
+    <input id="q" type="search" placeholder="Buscar en actividades, pasos y avances" aria-label="Buscar">
     <select id="fEst" aria-label="Filtrar por estado">
       <option value="abiertas">Abiertas</option><option value="vencidas">Vencidas</option><option value="terminada">Terminadas</option><option value="">Todas</option>
     </select>
@@ -127,6 +135,24 @@ dialog h2{font-size:21px;margin-bottom:16px}
   <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Guardar</button></div>
 </form></dialog>
 
+<dialog id="dPaso"><form id="formPaso">
+  <h2>Editar próximo paso</h2>
+  <div class="f"><label for="pDet">Qué hay que hacer</label><textarea id="pDet" required></textarea></div>
+  <div class="f"><label for="pFec">Fecha prevista (opcional)</label><input type="date" id="pFec"></div>
+  <p class="err" role="alert" hidden></p>
+  <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dHecho"><form id="formHecho">
+  <h2>Marcar como hecho</h2>
+  <p class="muted">Pasa a Avances con esta fecha. Puedes completar el texto con lo que se hizo.</p>
+  <div class="f"><label for="hDet">Qué se hizo</label><textarea id="hDet" required></textarea></div>
+  <div class="f"><label for="hFec">Fecha</label><input type="date" id="hFec" required></div>
+  <div class="f"><label for="hArc">Archivos (opcional)</label><input type="file" id="hArc" multiple></div>
+  <p class="err" role="alert" hidden></p>
+  <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Pasar a Avances</button></div>
+</form></dialog>
+
 <dialog id="dMail"><form id="formMail">
   <h2>Enviar seguimiento</h2>
   <div class="f"><label for="mTo">Para (separa varios con comas)</label><input id="mTo" required inputmode="email" autocomplete="email" list="contactos"><datalist id="contactos"></datalist></div>
@@ -135,6 +161,7 @@ dialog h2{font-size:21px;margin-bottom:16px}
   <div class="f"><label for="mMsg">Mensaje</label><textarea id="mMsg"></textarea></div>
   <p class="muted" id="mInfo"></p>
   <label class="chk"><input type="checkbox" id="mPdf" checked> Adjuntar el PDF del seguimiento</label>
+  <label class="chk" id="mPasosL"><input type="checkbox" id="mPasos" checked> Incluir los próximos pasos</label>
   <div id="mFiles"></div>
   <p class="err" role="alert" hidden></p>
   <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Enviar</button></div>
@@ -157,7 +184,7 @@ const mb=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,
 let SES=null; try{SES=JSON.parse(localStorage.getItem('bauer_session')||'null')}catch(e){}
 const TOKEN=SES&&SES.token;
 const sb=supabase.createClient(URL_SB,KEY,{auth:{persistSession:false},global:{headers:TOKEN?{'x-session-token':TOKEN}:{}}});
-let D={act:[],av:[],ar:[],en:[]}, marca='rietmann', abierta=null, editId=null, avId=null, mailIds=[];
+let D={act:[],av:[],ar:[],en:[],pa:[]}, toca=false, pasoId=null, marca='rietmann', abierta=null, editId=null, avId=null, mailIds=[];
 try{const m=localStorage.getItem('plan_marca'); if(MARCAS[m]) marca=m}catch(e){}
 
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,4000)}
@@ -167,17 +194,31 @@ function msgErr(e){console.error(e);const m=(e&&e.message)||'';return /fetch|net
 // Supabase devuelve 1000 filas como máximo por consulta: se piden por páginas
 async function todas(t){let r=[],i=0;for(;;){const p=await q(sb.from(t).select('*').order('id').range(i,i+999));r=r.concat(p);if(p.length<1000)return r;i+=1000}}
 async function cargar(){
-  const [act,av,ar,en]=await Promise.all(['plan_actividades','plan_avances','plan_archivos','plan_envios'].map(todas));
-  D={act,av,ar,en}; pintar();
+  const [act,av,ar,en,pa]=await Promise.all(['plan_actividades','plan_avances','plan_archivos','plan_envios','plan_pasos'].map(todas));
+  D={act,av,ar,en,pa}; pintar();
 }
 const abiertaEst=a=>a.estado!=='terminada';
 const vencida=a=>abiertaEst(a)&&a.fecha_fin&&a.fecha_fin<hoy();
 const avDe=id=>D.av.filter(v=>v.actividad_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
+const porFecha=(a,b)=>(a.fecha||'9999').localeCompare(b.fecha||'9999')||a.id-b.id;
+const pasosDe=id=>D.pa.filter(p=>p.actividad_id===id).sort(porFecha);
+const fPaso=p=>p.fecha?`<span class="f1 ${p.fecha<hoy()?'late':''}">${fec(p.fecha)}</span>`:'<span class="muted">Sin fecha</span>';
+const filaPaso=(p,a)=>`<div class="paso"><input type="checkbox" data-do="hecho" data-id="${p.id}" aria-label="Marcar como hecho: ${esc(p.detalle)}">${fPaso(p)}
+  <div class="cu"><div class="tx">${esc(p.detalle)}</div>${a?`<button class="link de" data-do="ir" data-id="${a.id}">${MARCAS[a.marca].n} · ${esc(a.titulo)}</button>`:''}</div>
+  <div><button class="link" data-do="ed-paso" data-id="${p.id}">Editar</button><button class="link" data-do="del-paso" data-id="${p.id}">Eliminar</button></div></div>`;
+const pendientes=()=>D.pa.filter(p=>{const a=D.act.find(x=>x.id===p.actividad_id);return a&&abiertaEst(a)}).sort(porFecha);
+function pintarToca(){
+  const h=hoy(), d=new Date(); d.setDate(d.getDate()+(7-d.getDay())%7);
+  const fin=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), l=pendientes();
+  const g=[['Atrasados',p=>p.fecha&&p.fecha<h],['Esta semana',p=>p.fecha&&p.fecha>=h&&p.fecha<=fin],['Más adelante',p=>p.fecha>fin],['Sin fecha',p=>!p.fecha]];
+  $('lista').innerHTML=g.map(([t,f])=>{const x=l.filter(f);return x.length?`<section class="grupo"><h2 class="${t==='Atrasados'?'late':''}">${t}</h2><div>${x.map(p=>filaPaso(p,D.act.find(a=>a.id===p.actividad_id))).join('')}</div></section>`:''}).join('')
+   ||'<div class="vacio"><p>No hay próximos pasos pendientes. Se agregan dentro de cada actividad.</p></div>';
+}
 function visibles(){
   const t=$('q').value.trim().toLowerCase(), e=$('fEst').value;
   return D.act.filter(a=>a.marca===marca
     &&(e===''||(e==='abiertas'?abiertaEst(a):e==='vencidas'?vencida(a):a.estado===e))
-    &&(!t||(a.titulo+' '+(a.descripcion||'')+' '+avDe(a.id).map(v=>v.detalle).join(' ')).toLowerCase().includes(t)))
+    &&(!t||(a.titulo+' '+(a.descripcion||'')+' '+avDe(a.id).concat(pasosDe(a.id)).map(v=>v.detalle).join(' ')).toLowerCase().includes(t)))
    .sort((a,b)=>(a.fecha_fin||'9999').localeCompare(b.fecha_fin||'9999')||a.id-b.id);
 }
 function plazo(a){
@@ -197,9 +238,16 @@ function detalle(a){
     <button class="btn" data-do="mail" data-id="${a.id}">Enviar por mail</button>
     <button class="btn del" data-do="borrar" data-id="${a.id}">Eliminar</button>
   </div>
+  <h3>Próximos pasos</h3>
+  <form class="nuevo np" data-id="${a.id}">
+    <div><label for="sF">Fecha prevista</label><input type="date" id="sF"></div>
+    <div><label for="sD">Qué hay que hacer</label><textarea id="sD" required></textarea></div>
+    <div class="fin"><span class="muted">La fecha es opcional.</span><button class="btn pri">Agregar paso</button></div>
+  </form>
+  <div>${pasosDe(a.id).map(p=>filaPaso(p)).join('')||'<p class="muted">No hay pasos pendientes.</p>'}</div>
   <h3>Avances</h3>
-  <form class="nuevo" data-id="${a.id}">
-    <div><label for="nF">Fecha</label><input type="date" id="nF" value="${hoy()}" required></div>
+  <form class="nuevo na" data-id="${a.id}">
+    <div><label for="nF">Fecha</label><input type="date" id="nF" value="${hoy()}" max="${hoy()}" required></div>
     <div><label for="nD">Qué se hizo</label><textarea id="nD" required></textarea></div>
     <div class="fin"><input type="file" id="nA" multiple aria-label="Archivos del avance"><button class="btn pri">Agregar avance</button></div>
   </form>
@@ -212,17 +260,18 @@ function detalle(a){
   </div>`;
 }
 function pintar(){
-  document.documentElement.style.setProperty('--marca',MARCAS[marca].c);
-  $('tabs').innerHTML=Object.entries(MARCAS).map(([k,m])=>`<button role="tab" data-marca="${k}" aria-selected="${k===marca}">${m.n}<span class="n">${D.act.filter(a=>a.marca===k&&abiertaEst(a)).length}</span></button>`).join('');
+  document.documentElement.style.setProperty('--marca',toca?'#fff':MARCAS[marca].c);
+  $('tabs').innerHTML=`<button role="tab" data-marca="toca" aria-selected="${toca}">Qué toca<span class="n">${pendientes().length}</span></button>`+Object.entries(MARCAS).map(([k,m])=>`<button role="tab" data-marca="${k}" aria-selected="${!toca&&k===marca}">${m.n}<span class="n">${D.act.filter(a=>a.marca===k&&abiertaEst(a)).length}</span></button>`).join('');
+  $('barra').hidden=toca; if(toca)return pintarToca();
   const l=visibles(), hay=D.act.some(a=>a.marca===marca);
-  // conserva lo que se estaba escribiendo en el avance nuevo
-  const nd=$('nD'), borr=nd&&nd.value?{id:nd.closest('form').dataset.id,t:nd.value,f:$('nF').value}:null;
-  $('lista').innerHTML=l.map(a=>{const u=avDe(a.id)[0];return `<article class="act ${abierta===a.id?'open':''}"><button class="sum" data-do="abrir" data-id="${a.id}" aria-expanded="${abierta===a.id}">
+  // conserva lo que se estaba escribiendo
+  const borr=[['nD','nF'],['sD','sF']].map(([t,f])=>$(t)&&$(t).value?{t,f,id:$(t).closest('form').dataset.id,vt:$(t).value,vf:$(f).value}:null).filter(Boolean);
+  $('lista').innerHTML=l.map(a=>{const u=avDe(a.id)[0],s=abiertaEst(a)&&pasosDe(a.id)[0];return `<article class="act ${abierta===a.id?'open':''}"><button class="sum" data-do="abrir" data-id="${a.id}" aria-expanded="${abierta===a.id}">
     <h2>${esc(a.titulo)}</h2><span class="est ${a.estado}">${ESTADOS[a.estado]}</span>
-    <span class="meta">${fec(a.fecha_inicio)} a ${fec(a.fecha_fin)}${plazo(a)}${u?` · Último avance ${fec(u.fecha)}`:' · Sin avances'}</span></button>${abierta===a.id?detalle(a):''}</article>`}).join('')
+    <span class="meta">${fec(a.fecha_inicio)} a ${fec(a.fecha_fin)}${plazo(a)}${u?` · Último avance ${fec(u.fecha)}`:' · Sin avances'}</span>${s?`<span class="meta"><b>Próximo paso:</b> ${esc(s.detalle)}${s.fecha?` · <span class="${s.fecha<hoy()?'late':''}">${fec(s.fecha)}${s.fecha<hoy()?' (atrasado)':''}</span>`:''}</span>`:''}</button>${abierta===a.id?detalle(a):''}</article>`}).join('')
    ||`<div class="vacio"><p>${hay?'Ninguna actividad coincide con el filtro.':'Todavía no hay actividades en '+MARCAS[marca].n+'.'}</p>${hay?'':'<button class="btn pri" data-do="nueva">Nueva actividad</button>'}</div>`;
   document.querySelectorAll('[data-do=pdf-lista],[data-do=mail-lista]').forEach(b=>b.disabled=!l.length);
-  if(borr&&$('nD')&&$('nD').closest('form').dataset.id===borr.id){$('nD').value=borr.t;$('nF').value=borr.f}
+  borr.forEach(b=>{if($(b.t)&&$(b.t).closest('form').dataset.id===b.id){$(b.t).value=b.vt;$(b.f).value=b.vf}});
 }
 
 /* ---------- archivos ---------- */
@@ -246,7 +295,7 @@ async function quitarArchivos(fs){if(fs.length)await q(sb.storage.from(BUCKET).r
 /* ---------- PDF ---------- */
 // Las fuentes de jsPDF no tienen flechas ni emojis: se cambian o se quitan
 const lim=s=>String(s??'').replace(/→/g,'->').replace(/←/g,'<-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/•/g,'-').replace(/…/g,'...').replace(/€/g,'EUR').replace(/\t/g,'  ').normalize('NFC').replace(/[^\n\x20-\x7E\xA0-\xFF]/g,'');
-function hacerPDF(acts){
+function hacerPDF(acts,conPasos=true){
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}), M=18, W=174, m=MARCAS[acts[0].marca];
   let y=0; const rgb=m.c.match(/\w\w/g).map(x=>parseInt(x,16));
   const cab=()=>{doc.setFillColor(20,17,15);doc.rect(0,0,210,20,'F');doc.setFillColor(...rgb);doc.rect(0,20,210,1.4,'F');
@@ -261,7 +310,7 @@ function hacerPDF(acts){
     texto(a.titulo,M,W,15,{b:1}); y+=1;
     texto(`${ESTADOS[a.estado]}${vencida(a)?' (vencida)':''}  |  Inicio: ${fec(a.fecha_inicio)}  |  Fin: ${fec(a.fecha_fin)}`,M,W,9.5,{c:vencida(a)?[179,38,30]:gris});
     if(a.descripcion){y+=2;texto(a.descripcion,M,W,10.5)}
-    y+=5; sitio(16); texto('Avances',M,W,11.5,{b:1}); y+=1.5;
+    y+=5; sitio(16); texto('Realizado',M,W,11.5,{b:1}); y+=1.5;
     const av=avDe(a.id);
     if(!av.length)texto('Sin avances registrados.',M,W,10,{c:gris});
     av.forEach(v=>{
@@ -271,6 +320,15 @@ function hacerPDF(acts){
       if(fs.length)texto('Archivos: '+fs.map(f=>f.nombre).join(', '),M+26,W-26,8.5,{c:gris});
       y+=2.5;
     });
+    const ps=conPasos?pasosDe(a.id):[];
+    if(ps.length){
+      y+=3; sitio(16); texto('Próximos pasos',M,W,11.5,{b:1}); y+=1.5;
+      ps.forEach(p=>{
+        const tarde=p.fecha&&p.fecha<hoy();
+        sitio(10); doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...(tarde?[179,38,30]:[20,17,15]));doc.text(p.fecha?fec(p.fecha):'Sin fecha',M,y);
+        texto(p.detalle+(tarde?' (atrasado)':''),M+26,W-26,10); y+=2.5;
+      });
+    }
     const gen=D.ar.filter(f=>f.actividad_id===a.id&&!f.avance_id);
     if(gen.length){y+=2;texto('Archivos de la actividad: '+gen.map(f=>f.nombre).join(', '),M,W,8.5,{c:gris})}
   });
@@ -286,6 +344,7 @@ function abrirMail(acts){
   $('mAsu').value='Seguimiento: '+(una?acts[0].titulo:MARCAS[acts[0].marca].n);
   $('mMsg').value='Hola:\n\nTe comparto el seguimiento de '+(una?'esta actividad':'las actividades')+' con los avances hasta hoy.\n\nUn saludo,\n'+(SES.nombre||'');
   $('mInfo').textContent=una?'El mail incluye la actividad con todos sus avances.':`El mail incluye las ${acts.length} actividades de la lista con todos sus avances.`;
+  $('mPasosL').hidden=!D.pa.some(p=>mailIds.includes(p.actividad_id));
   const fs=D.ar.filter(x=>mailIds.includes(x.actividad_id));
   $('mFiles').innerHTML=fs.map(x=>`<label class="chk"><input type="checkbox" value="${x.id}"> <span>${esc(x.nombre)} <span class="muted">${mb(x.tamano)}</span></span></label>`).join('');
   $('contactos').innerHTML=[...new Set(D.en.flatMap(e=>e.destinatario.split(', ')))].map(e=>`<option value="${esc(e)}">`).join('');
@@ -293,9 +352,9 @@ function abrirMail(acts){
 }
 async function enviarMail(){
   const acts=mailIds.map(i=>D.act.find(a=>a.id===i));
-  const b={to:$('mTo').value,cc:$('mCc').value,asunto:$('mAsu').value,mensaje:$('mMsg').value,actividad_ids:mailIds,
+  const b={to:$('mTo').value,cc:$('mCc').value,asunto:$('mAsu').value,mensaje:$('mMsg').value,actividad_ids:mailIds,con_pasos:$('mPasos').checked,
     archivo_ids:[...$('mFiles').querySelectorAll('input:checked')].map(c=>+c.value)};
-  if($('mPdf').checked){b.pdf=hacerPDF(acts).output('datauristring').split(',')[1];b.filename=nomPDF(acts)}
+  if($('mPdf').checked){b.pdf=hacerPDF(acts,$('mPasos').checked).output('datauristring').split(',')[1];b.filename=nomPDF(acts)}
   const r=await fetch(URL_SB+'/functions/v1/planificacion-mail',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY,'x-session-token':TOKEN},body:JSON.stringify(b)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok){cargar().catch(()=>{});const e=new Error(j.error||'No se pudo enviar el mail');e.propio=1;throw e}
@@ -321,12 +380,23 @@ alGuardar('formAct',async()=>{
 },'Actividad guardada');
 alGuardar('formAv',async()=>{
   const t=$('vDet').value.trim(); if(!t){err($('formAv'),'Escribe qué se hizo.');return false}
+  if($('vFec').value>hoy()){err($('formAv'),'Un avance no puede tener fecha futura. Cárgalo en Próximos pasos.');return false}
   const d=await q(sb.from('plan_avances').update({fecha:$('vFec').value,detalle:t}).eq('id',avId).select()); if(!d.length)throw new Error('row-level');
 },'Avance guardado');
+alGuardar('formPaso',async()=>{
+  const t=$('pDet').value.trim(); if(!t){err($('formPaso'),'Escribe qué hay que hacer.');return false}
+  const d=await q(sb.from('plan_pasos').update({fecha:$('pFec').value||null,detalle:t}).eq('id',pasoId).select()); if(!d.length)throw new Error('row-level');
+},'Paso guardado');
+alGuardar('formHecho',async()=>{
+  const t=$('hDet').value.trim(); if(!t){err($('formHecho'),'Escribe qué se hizo.');return false}
+  if($('hFec').value>hoy()){err($('formHecho'),'La fecha no puede ser futura.');return false}
+  const p=D.pa.find(x=>x.id===pasoId), v=await q(sb.rpc('plan_completar_paso',{p_id:pasoId,p_fecha:$('hFec').value,p_detalle:t}));
+  await subir([...$('hArc').files],p.actividad_id,v);
+},'Hecho. Ya está en Avances');
 alGuardar('formMail',enviarMail,'Mail enviado');
 
 function cambiarMarca(m){marca=m;try{localStorage.setItem('plan_marca',m)}catch(e){}}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-marca]');if(b){cambiarMarca(b.dataset.marca);abierta=null;pintar()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-marca]');if(b){toca=b.dataset.marca==='toca';if(!toca)cambiarMarca(b.dataset.marca);abierta=null;pintar()}});
 $('q').addEventListener('input',pintar);$('fEst').addEventListener('change',pintar);
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
@@ -336,14 +406,20 @@ $('app').addEventListener('click',async e=>{
     case'nueva':abrirAct();break;
     case'abrir':abierta=abierta===id?null:id;pintar();break;
     case'editar':abrirAct(a);break;
-    case'terminar':{const n=a.estado==='terminada'?'en_curso':'terminada';await q(sb.from('plan_actividades').update({estado:n,updated_at:new Date().toISOString()}).eq('id',id));toast(n==='terminada'?'Actividad terminada. La encuentras en el filtro Terminadas.':'Actividad reabierta');await cargar();break}
+    case'ir':toca=false;cambiarMarca(a.marca);$('q').value='';$('fEst').value='abiertas';abierta=id;pintar();document.querySelector('.act.open').scrollIntoView({block:'start'});break;
+    case'hecho':{e.preventDefault();const p=D.pa.find(x=>x.id===id);pasoId=id;$('formHecho').reset();err($('formHecho'),'');$('hDet').value=p.detalle;$('hFec').value=$('hFec').max=hoy();$('dHecho').showModal();break}
+    case'ed-paso':{const p=D.pa.find(x=>x.id===id);pasoId=id;err($('formPaso'),'');$('pDet').value=p.detalle;$('pFec').value=p.fecha||'';$('dPaso').showModal();break}
+    case'del-paso':if(!confirm('¿Eliminar este paso? No se puede deshacer.'))break;
+      await q(sb.from('plan_pasos').delete().eq('id',id));toast('Paso eliminado');await cargar();break;
+    case'terminar':{const n=a.estado==='terminada'?'en_curso':'terminada',f=pasosDe(id).length;
+      if(n==='terminada'&&f&&!confirm(`Quedan ${f} ${f===1?'paso pendiente':'pasos pendientes'}. ¿Marcar la actividad como terminada igualmente?`))break;await q(sb.from('plan_actividades').update({estado:n,updated_at:new Date().toISOString()}).eq('id',id));toast(n==='terminada'?'Actividad terminada. La encuentras en el filtro Terminadas.':'Actividad reabierta');await cargar();break}
     case'pdf':hacerPDF([a]).save(nomPDF([a]));break;
     case'pdf-lista':{const l=visibles();hacerPDF(l).save(nomPDF(l));break}
     case'mail':abrirMail([a]);break;
     case'mail-lista':abrirMail(visibles());break;
-    case'borrar':if(!confirm(`¿Eliminar "${a.titulo}" con todos sus avances y archivos? No se puede deshacer.`))break;
+    case'borrar':if(!confirm(`¿Eliminar "${a.titulo}" con todos sus pasos, avances y archivos? No se puede deshacer.`))break;
       await quitarArchivos(D.ar.filter(f=>f.actividad_id===id));await q(sb.from('plan_actividades').delete().eq('id',id));abierta=null;toast('Actividad eliminada');await cargar();break;
-    case'ed-av':{const v=D.av.find(x=>x.id===id);avId=id;err($('formAv'),'');$('vFec').value=v.fecha;$('vDet').value=v.detalle;$('dAv').showModal();break}
+    case'ed-av':{const v=D.av.find(x=>x.id===id);avId=id;err($('formAv'),'');$('vFec').max=hoy();$('vFec').value=v.fecha;$('vDet').value=v.detalle;$('dAv').showModal();break}
     case'del-av':if(!confirm('¿Eliminar este avance y sus archivos? No se puede deshacer.'))break;
       await quitarArchivos(D.ar.filter(f=>f.avance_id===id));await q(sb.from('plan_avances').delete().eq('id',id));toast('Avance eliminado');await cargar();break;
     case'ver':{const f=D.ar.find(x=>x.id===id),w=window.open('','_blank');
@@ -353,7 +429,11 @@ $('app').addEventListener('click',async e=>{
   }}catch(x){toast(msgErr(x))}
 });
 $('app').addEventListener('submit',async e=>{
-  const f=e.target.closest('.nuevo'); if(!f)return; e.preventDefault(); const b=f.querySelector('.pri'),t=$('nD').value.trim(); if(!t)return; b.disabled=true;b.textContent='Guardando…';
+  const f=e.target.closest('.nuevo'); if(!f)return; e.preventDefault();
+  if(f.classList.contains('np')){const b=f.querySelector('.pri'),t=$('sD').value.trim();if(!t)return;b.disabled=true;
+    try{await q(sb.from('plan_pasos').insert({actividad_id:+f.dataset.id,fecha:$('sF').value||null,detalle:t}));$('sD').value='';toast('Paso agregado');await cargar()}catch(x){toast(msgErr(x));b.disabled=false}
+    return}
+  const b=f.querySelector('.pri'),t=$('nD').value.trim(); if(!t)return; b.disabled=true;b.textContent='Guardando…';
   try{const id=+f.dataset.id,fs=[...$('nA').files];const [v]=await q(sb.from('plan_avances').insert({actividad_id:id,fecha:$('nF').value,detalle:t}).select());
     $('nD').value='';const ok=await subir(fs,id,v.id);if(ok)toast('Avance agregado');await cargar()}
   catch(x){toast(msgErr(x));b.disabled=false;b.textContent='Agregar avance'}
