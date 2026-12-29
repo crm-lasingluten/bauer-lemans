@@ -75,6 +75,27 @@ input[type=file]{border:0;background:none;padding:0;width:auto;max-width:100%;fo
 .paso .de{display:block;text-align:left;padding:2px 0}
 .grupo{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px 6px;margin-bottom:14px}
 .grupo h2{font-size:18px;margin-bottom:4px}
+.cab{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:12px}
+.cab h2{font-size:22px;margin-right:auto}
+.ley{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.ley i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.cal .ds{background:#ECE9E3;text-align:center;font-size:13px;font-weight:600;padding:6px 2px}
+.dia{background:#fff;min-height:104px;padding:5px;cursor:pointer;min-width:0}
+.dia.fds{background:#FBFAF8}.dia.otro{background:#F1EFEB}
+.dia:hover{background:#F7F6F3}
+.dia.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.dia.over{background:#E3ECF7}
+.dia .num{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:0 0 4px;cursor:pointer;font-size:13px;font-weight:600}
+.dia.otro .num b{opacity:.55}
+.dia .num b{min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px}
+.dia.hoy .num b{background:var(--ink);color:#fff;opacity:1}
+.carga{font-size:12px;font-weight:600;padding:0 7px;border-radius:10px;background:#F8EDD5;color:#7A5410}
+.carga.alta{background:#F9DEDB;color:var(--late)}
+.ev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.3;padding:3px 5px;margin-bottom:3px;border-left:4px solid var(--c);border-radius:3px;background:#F1EFEB;overflow-wrap:anywhere}
+.ev[draggable=true]{cursor:grab}
+.ev.fin{background:none;border:1px dashed var(--c);border-left-width:4px;border-left-style:solid}
+.sf{display:flex;flex-wrap:wrap;gap:6px}.sf .ev{max-width:260px;margin:0}
 .muted{color:var(--muted);font-size:14px}
 .vacio{background:#fff;border:1px dashed #CFCAC3;border-radius:10px;padding:36px 20px;text-align:center}
 .vacio p{margin:0 0 14px}
@@ -91,7 +112,7 @@ dialog h2{font-size:21px;margin-bottom:16px}
 #lock a{display:inline-block;text-decoration:none;margin-top:8px}
 #mMsg{min-height:150px}
 .nuevo>*,.g2>*,.av>*{min-width:0}
-@media(max-width:640px){.nuevo,.g2{grid-template-columns:minmax(0,1fr)}.paso{grid-template-columns:22px minmax(0,1fr) auto}.paso .cu{grid-column:2/-1;grid-row:2}.av{grid-template-columns:1fr auto}.av>div:nth-child(2){grid-column:1/-1;grid-row:2}.top h1{font-size:21px}}
+@media(max-width:640px){.dia{min-height:58px;padding:3px}.dia .ev{font-size:0;line-height:0;height:6px;padding:0;border:0;background:var(--c);display:block}.dia .ev.fin{background:none;border:1px dashed var(--c)}.dia .num{flex-direction:column}.nuevo,.g2{grid-template-columns:minmax(0,1fr)}.paso{grid-template-columns:22px minmax(0,1fr) auto}.paso .cu{grid-column:2/-1;grid-row:2}.av{grid-template-columns:1fr auto}.av>div:nth-child(2){grid-column:1/-1;grid-row:2}.top h1{font-size:21px}}
 </style>
 </head>
 <body>
@@ -178,13 +199,14 @@ const MARCAS={
 const ESTADOS={pendiente:'Pendiente',en_curso:'En curso',en_pausa:'En pausa',terminada:'Terminada'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoy=()=>iso(new Date());
 const fec=d=>d?d.slice(0,10).split('-').reverse().join('/'):'sin definir';
 const mb=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
 let SES=null; try{SES=JSON.parse(localStorage.getItem('bauer_session')||'null')}catch(e){}
 const TOKEN=SES&&SES.token;
 const sb=supabase.createClient(URL_SB,KEY,{auth:{persistSession:false},global:{headers:TOKEN?{'x-session-token':TOKEN}:{}}});
-let D={act:[],av:[],ar:[],en:[],pa:[]}, toca=false, pasoId=null, marca='rietmann', abierta=null, editId=null, avId=null, mailIds=[];
+let D={act:[],av:[],ar:[],en:[],pa:[]}, vista='', mes=null, diaSel=null, arrastra=null, pasoId=null, marca='rietmann', abierta=null, editId=null, avId=null, mailIds=[];
 try{const m=localStorage.getItem('plan_marca'); if(MARCAS[m]) marca=m}catch(e){}
 
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,4000)}
@@ -209,11 +231,42 @@ const filaPaso=(p,a)=>`<div class="paso"><input type="checkbox" data-do="hecho" 
 const pendientes=()=>D.pa.filter(p=>{const a=D.act.find(x=>x.id===p.actividad_id);return a&&abiertaEst(a)}).sort(porFecha);
 function pintarToca(){
   const h=hoy(), d=new Date(); d.setDate(d.getDate()+(7-d.getDay())%7);
-  const fin=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), l=pendientes();
+  const fin=iso(d), l=pendientes();
   const g=[['Atrasados',p=>p.fecha&&p.fecha<h],['Esta semana',p=>p.fecha&&p.fecha>=h&&p.fecha<=fin],['Más adelante',p=>p.fecha>fin],['Sin fecha',p=>!p.fecha]];
   $('lista').innerHTML=g.map(([t,f])=>{const x=l.filter(f);return x.length?`<section class="grupo"><h2 class="${t==='Atrasados'?'late':''}">${t}</h2><div>${x.map(p=>filaPaso(p,D.act.find(a=>a.id===p.actividad_id))).join('')}</div></section>`:''}).join('')
    ||'<div class="vacio"><p>No hay próximos pasos pendientes. Se agregan dentro de cada actividad.</p></div>';
 }
+/* ---------- calendario ---------- */
+const ev=(p,a)=>`<span class="ev" draggable="true" data-paso="${p.id}" style="--c:${MARCAS[a.marca].c}" title="${esc(MARCAS[a.marca].n+' · '+a.titulo+': '+p.detalle)}">${esc(p.detalle)}</span>`;
+function pintarCal(){
+  const h=hoy(); if(!diaSel)diaSel=h; if(!mes)mes=h.slice(0,7);
+  const [Y,M]=mes.split('-').map(Number), ini=new Date(Y,M-1,1), hueco=(ini.getDay()+6)%7, n=Math.ceil((hueco+new Date(Y,M,0).getDate())/7)*7;
+  const l=pendientes(), act=id=>D.act.find(a=>a.id===id), fines=D.act.filter(a=>abiertaEst(a)&&a.fecha_fin);
+  let c='';
+  for(let i=0;i<n;i++){
+    const d=new Date(Y,M-1,1-hueco+i), k=iso(d), ps=l.filter(p=>p.fecha===k), fs=fines.filter(a=>a.fecha_fin===k);
+    c+=`<div class="dia ${d.getMonth()!==M-1?'otro':''} ${i%7>4?'fds':''} ${k===h?'hoy':''} ${k===diaSel?'sel':''}" data-dia="${k}">
+      <button class="num" aria-pressed="${k===diaSel}" aria-label="${fec(k)}, ${ps.length} ${ps.length===1?'paso':'pasos'}"><b>${d.getDate()}</b>${ps.length>1?`<span class="carga ${ps.length>2?'alta':''}">${ps.length}</span>`:''}</button>
+      ${ps.map(p=>ev(p,act(p.actividad_id))).join('')}${fs.map(a=>`<span class="ev fin" style="--c:${MARCAS[a.marca].c}" title="${esc('Finaliza: '+a.titulo)}">Fin: ${esc(a.titulo)}</span>`).join('')}</div>`;
+  }
+  const ds=l.filter(p=>p.fecha===diaSel), df=fines.filter(a=>a.fecha_fin===diaSel), sin=l.filter(p=>!p.fecha);
+  const cap=t=>t[0].toUpperCase()+t.slice(1), [y,m,dd]=diaSel.split('-').map(Number);
+  $('lista').innerHTML=`<div class="cab"><h2>${cap(ini.toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</h2>
+    <button class="btn" data-do="mes" data-n="-1">Anterior</button><button class="btn" data-do="mes" data-n="0">Hoy</button><button class="btn" data-do="mes" data-n="1">Siguiente</button></div>
+   <div class="ley">${Object.values(MARCAS).map(x=>`<span><i style="--c:${x.c}"></i>${x.n}</span>`).join('')}<span>El número indica cuántos pasos coinciden ese día.</span></div>
+   <div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="ds">${x}</div>`).join('')}${c}</div>
+   <section class="grupo"><h2>${cap(new Date(y,m-1,dd).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</h2>
+    <div>${ds.map(p=>filaPaso(p,act(p.actividad_id))).join('')||(df.length?'':'<p class="muted">No hay pasos para este día.</p>')}</div>
+    ${df.map(a=>`<p class="muted">Finaliza: <button class="link" data-do="ir" data-id="${a.id}">${MARCAS[a.marca].n} · ${esc(a.titulo)}</button></p>`).join('')}</section>
+   ${sin.length?`<section class="grupo"><h2>Sin fecha</h2><p class="muted">Arrástralos a un día o usa Editar para ponerles fecha.</p><div>${sin.map(p=>filaPaso(p,act(p.actividad_id)).replace('<div class="paso">',`<div class="paso" draggable="true" data-paso="${p.id}">`)).join('')}</div></section>`:''}`;
+}
+$('lista').addEventListener('click',e=>{const d=e.target.closest('.dia');if(!d)return;const foco=!!e.target.closest('.num');diaSel=d.dataset.dia;pintar();if(foco)document.querySelector('.dia.sel .num').focus()});
+$('lista').addEventListener('dragstart',e=>{const x=e.target.closest&&e.target.closest('[data-paso]');if(!x)return;arrastra=+x.dataset.paso;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(arrastra))});
+const sobre=d=>document.querySelectorAll('.dia').forEach(x=>x.classList.toggle('over',x===d));
+$('lista').addEventListener('dragover',e=>{const d=e.target.closest('.dia');if(arrastra&&d){e.preventDefault();sobre(d)}else sobre(null)});
+$('lista').addEventListener('dragend',()=>{arrastra=null;sobre(null)});
+$('lista').addEventListener('drop',async e=>{const d=e.target.closest('.dia');if(!arrastra||!d)return;e.preventDefault();const id=arrastra,k=d.dataset.dia,p=D.pa.find(x=>x.id===id);arrastra=null;sobre(null);if(!p||p.fecha===k)return;
+  try{const x=await q(sb.from('plan_pasos').update({fecha:k}).eq('id',id).select());if(!x.length)throw new Error('row-level');diaSel=k;toast('Paso movido al '+fec(k));await cargar()}catch(x){toast(msgErr(x))}});
 function visibles(){
   const t=$('q').value.trim().toLowerCase(), e=$('fEst').value;
   return D.act.filter(a=>a.marca===marca
@@ -260,9 +313,9 @@ function detalle(a){
   </div>`;
 }
 function pintar(){
-  document.documentElement.style.setProperty('--marca',toca?'#fff':MARCAS[marca].c);
-  $('tabs').innerHTML=`<button role="tab" data-marca="toca" aria-selected="${toca}">Qué toca<span class="n">${pendientes().length}</span></button>`+Object.entries(MARCAS).map(([k,m])=>`<button role="tab" data-marca="${k}" aria-selected="${!toca&&k===marca}">${m.n}<span class="n">${D.act.filter(a=>a.marca===k&&abiertaEst(a)).length}</span></button>`).join('');
-  $('barra').hidden=toca; if(toca)return pintarToca();
+  document.documentElement.style.setProperty('--marca',vista?'#fff':MARCAS[marca].c);
+  $('tabs').innerHTML=`<button role="tab" data-marca="toca" aria-selected="${vista==='toca'}">Qué toca<span class="n">${pendientes().length}</span></button><button role="tab" data-marca="cal" aria-selected="${vista==='cal'}">Calendario</button>`+Object.entries(MARCAS).map(([k,m])=>`<button role="tab" data-marca="${k}" aria-selected="${!vista&&k===marca}">${m.n}<span class="n">${D.act.filter(a=>a.marca===k&&abiertaEst(a)).length}</span></button>`).join('');
+  $('barra').hidden=!!vista; if(vista==='toca')return pintarToca(); if(vista==='cal')return pintarCal();
   const l=visibles(), hay=D.act.some(a=>a.marca===marca);
   // conserva lo que se estaba escribiendo
   const borr=[['nD','nF'],['sD','sF']].map(([t,f])=>$(t)&&$(t).value?{t,f,id:$(t).closest('form').dataset.id,vt:$(t).value,vf:$(f).value}:null).filter(Boolean);
@@ -396,7 +449,7 @@ alGuardar('formHecho',async()=>{
 alGuardar('formMail',enviarMail,'Mail enviado');
 
 function cambiarMarca(m){marca=m;try{localStorage.setItem('plan_marca',m)}catch(e){}}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-marca]');if(b){toca=b.dataset.marca==='toca';if(!toca)cambiarMarca(b.dataset.marca);abierta=null;pintar()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-marca]');if(b){const m=b.dataset.marca;vista=MARCAS[m]?'':m;if(!vista)cambiarMarca(m);abierta=null;pintar()}});
 $('q').addEventListener('input',pintar);$('fEst').addEventListener('change',pintar);
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
@@ -406,7 +459,9 @@ $('app').addEventListener('click',async e=>{
     case'nueva':abrirAct();break;
     case'abrir':abierta=abierta===id?null:id;pintar();break;
     case'editar':abrirAct(a);break;
-    case'ir':toca=false;cambiarMarca(a.marca);$('q').value='';$('fEst').value='abiertas';abierta=id;pintar();document.querySelector('.act.open').scrollIntoView({block:'start'});break;
+    case'mes':{const n=+b.dataset.n;if(!n){mes=hoy().slice(0,7);diaSel=hoy()}else{const [y,m]=mes.split('-').map(Number);mes=iso(new Date(y,m-1+n,1)).slice(0,7);diaSel=mes===hoy().slice(0,7)?hoy():mes+'-01'}
+      pintar();document.querySelector(`[data-do=mes][data-n="${n}"]`).focus();break}
+    case'ir':vista='';cambiarMarca(a.marca);$('q').value='';$('fEst').value='abiertas';abierta=id;pintar();document.querySelector('.act.open').scrollIntoView({block:'start'});break;
     case'hecho':{e.preventDefault();const p=D.pa.find(x=>x.id===id);pasoId=id;$('formHecho').reset();err($('formHecho'),'');$('hDet').value=p.detalle;$('hFec').value=$('hFec').max=hoy();$('dHecho').showModal();break}
     case'ed-paso':{const p=D.pa.find(x=>x.id===id);pasoId=id;err($('formPaso'),'');$('pDet').value=p.detalle;$('pFec').value=p.fecha||'';$('dPaso').showModal();break}
     case'del-paso':if(!confirm('¿Eliminar este paso? No se puede deshacer.'))break;
