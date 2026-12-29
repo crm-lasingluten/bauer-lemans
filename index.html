@@ -271,6 +271,16 @@
   .card-proyectos .go{ color:#B0602A; }
   .card-proyectos p{ color:#4A4741; }
 
+  /* card-planificacion: privada, solo se muestra a quien figura en plan_acceso */
+  .card-planificacion{
+    background:var(--paper);
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .card-planificacion .eyebrow{ color:#2E6B5E; }
+  .card-planificacion .go{ color:#2E6B5E; }
+  .card-planificacion p{ color:#4A4741; }
+
   /* ---------- TODAY EVENTS (ayuda memoria) ---------- */
   .today-events{
     background:#F5F2FA;
@@ -1258,6 +1268,28 @@
         </svg>
       </a>
 
+      <a class="card card-planificacion" id="cardPlanificacion" style="display:none" data-modulo="planificacion" data-keywords="actividades avances seguimiento tareas" href="planificacion.html" target="_top">
+        <div>
+          <div class="eyebrow">Módulo 12 · Privado</div>
+          <h2>Planificación</h2>
+          <p>Actividades por empresa con fechas, avances, archivos, PDF y envío por mail.</p>
+        </div>
+        <div class="go">
+          Entrar
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 6H17M17 6L12 1M17 6L12 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <svg class="card-fan" viewBox="0 0 160 160" aria-hidden="true">
+          <g stroke="#D91E2B" stroke-width="3" opacity="0.55">
+            <line x1="160" y1="160" x2="40" y2="160"/>
+            <line x1="160" y1="160" x2="60" y2="150"/>
+            <line x1="160" y1="160" x2="80" y2="130"/>
+            <line x1="160" y1="160" x2="95" y2="105"/>
+          </g>
+        </svg>
+      </a>
+
     </div>
     <div id="moduleSearchEmpty" class="module-search-empty">No hay módulos que coincidan con la búsqueda</div>
   </div>
@@ -1368,6 +1400,11 @@
         topControls.classList.remove('hidden');
         adminBtn.classList.toggle('hidden', !user.admin);
         loadTodayEvents(user.id);
+        // Planificación es personal: el servidor decide quién la ve
+        document.getElementById('cardPlanificacion').style.display = 'none';
+        sbRpc('plan_permitido', {}).then(function(ok){
+          document.getElementById('cardPlanificacion').style.display = ok === true ? '' : 'none';
+        }).catch(function(){});
       }
 
       function pad2(n){ return n < 10 ? '0'+n : ''+n; }

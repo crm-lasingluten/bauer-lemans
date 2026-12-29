@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Planificación · Bauer Lemans</title>
+<link rel="icon" type="image/png" href="logo-bauer.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+:root{--ink:#14110F;--paper:#F7F6F3;--card:#fff;--line:#E4E1DB;--muted:#6B665F;--red:#D91E2B;--marca:#C8102E;--late:#B3261E;--ok:#2F7A4B}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Work Sans',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:Oswald,sans-serif;font-weight:500;margin:0;line-height:1.2}
+header{background:var(--ink);color:#fff}
+.top{max-width:1080px;margin:0 auto;padding:16px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+.top h1{font-size:24px}
+.top a{color:#fff;text-decoration:none;font-size:14px;border:1px solid #5a5551;border-radius:6px;padding:7px 12px;white-space:nowrap}
+.top a:hover{border-color:#fff}
+.tabs{max-width:1080px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:4px solid transparent;color:#CFCAC3;padding:10px 14px 9px;cursor:pointer;white-space:nowrap;font-weight:500}
+.tabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--marca)}
+.tabs .n{font-size:13px;opacity:.75;margin-left:5px}
+main{max-width:1080px;margin:0 auto;padding:20px 20px 70px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.bar input{flex:1 1 200px;width:auto}.bar select{width:auto}
+input,select,textarea{width:100%;background:#fff;border:1px solid #CFCAC3;border-radius:6px;padding:9px 11px}
+textarea{min-height:76px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{border:1px solid #CFCAC3;background:#fff;border-radius:6px;padding:9px 14px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.pri:hover{background:#3a3430}
+.btn.del{color:var(--late)}
+.btn:disabled{opacity:.5;cursor:default}
+.link{border:0;background:none;padding:6px;color:var(--muted);cursor:pointer;font-size:13px;text-decoration:underline}
+.link:hover{color:var(--ink)}
+.act{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.act.open{border-color:#B9B3AA}
+.sum{display:grid;grid-template-columns:1fr auto;gap:4px 16px;width:100%;text-align:left;background:none;border:0;padding:16px 18px;cursor:pointer;border-radius:10px}
+.sum h2{font-size:19px;overflow-wrap:anywhere}
+.sum .meta{color:var(--muted);font-size:14px;grid-column:1/-1}
+.late{color:var(--late);font-weight:600}
+.est{font-size:13px;font-weight:600;padding:2px 9px;border-radius:20px;background:#ECE9E3;height:max-content;white-space:nowrap}
+.est.en_curso{background:#E3ECF7;color:#1D4A80}.est.terminada{background:#E1F1E7;color:var(--ok)}.est.en_pausa{background:#F8EDD5;color:#7A5410}
+.det{padding:0 18px 18px}
+.desc{white-space:pre-wrap;margin:0 0 14px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.det h3{font-size:16px;margin:18px 0 10px}
+.nuevo{display:grid;grid-template-columns:150px 1fr;gap:10px;background:var(--paper);border-radius:8px;padding:12px}
+.nuevo .fin{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+input[type=date]{min-width:0}
+input[type=file]{border:0;background:none;padding:0;width:auto;max-width:100%;font-size:14px}
+.av{display:grid;grid-template-columns:96px 1fr auto;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.av:first-child{border-top:0}
+.av time{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.av .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.file{display:inline-flex;align-items:center;max-width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px}
+.file button{border:0;background:none;cursor:pointer;padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file button:first-child:hover{text-decoration:underline}
+.file .x{color:var(--muted);border-left:1px solid var(--line)}
+.muted{color:var(--muted);font-size:14px}
+.vacio{background:#fff;border:1px dashed #CFCAC3;border-radius:10px;padding:36px 20px;text-align:center}
+.vacio p{margin:0 0 14px}
+dialog{border:0;border-radius:12px;padding:22px;width:min(560px,94vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(20,17,15,.5)}
+dialog h2{font-size:21px;margin-bottom:16px}
+.f{margin-bottom:12px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pie{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.chk input{width:auto;margin-top:4px}
+.err{color:var(--late);font-size:14px;margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;max-width:90vw;z-index:9}
+#lock{max-width:460px;margin:70px auto;text-align:center;padding:0 20px}
+#lock a{display:inline-block;text-decoration:none;margin-top:8px}
+#mMsg{min-height:150px}
+.nuevo>*,.g2>*,.av>*{min-width:0}
+@media(max-width:640px){.nuevo,.g2{grid-template-columns:minmax(0,1fr)}.av{grid-template-columns:1fr auto}.av>div:nth-child(2){grid-column:1/-1;grid-row:2}.top h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Planificación</h1><a href="https://crm-lasingluten.github.io/bauer-lemans/">Volver al portal</a></div>
+  <div class="tabs" role="tablist" id="tabs" hidden></div>
+</header>
+<div id="lock" hidden><h2 id="lockT">Módulo privado</h2><p id="lockP">Entra desde el portal con un usuario que tenga acceso a Planificación.</p><a class="btn pri" href="https://crm-lasingluten.github.io/bauer-lemans/">Ir al portal</a></div>
+<main id="app" hidden>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Buscar en actividades y avances" aria-label="Buscar">
+    <select id="fEst" aria-label="Filtrar por estado">
+      <option value="abiertas">Abiertas</option><option value="vencidas">Vencidas</option><option value="terminada">Terminadas</option><option value="">Todas</option>
+    </select>
+    <button class="btn" data-do="pdf-lista">PDF de la lista</button>
+    <button class="btn" data-do="mail-lista">Enviar la lista</button>
+    <button class="btn pri" data-do="nueva">Nueva actividad</button>
+  </div>
+  <div id="lista"></div>
+</main>
+
+<dialog id="dAct"><form id="formAct">
+  <h2 id="dActT"></h2>
+  <div class="f"><label for="aTit">Actividad principal</label><input id="aTit" required maxlength="200"></div>
+  <div class="f"><label for="aDesc">Descripción (opcional)</label><textarea id="aDesc"></textarea></div>
+  <div class="g2">
+    <div class="f"><label for="aIni">Fecha de inicio</label><input type="date" id="aIni" required></div>
+    <div class="f"><label for="aFin">Fecha de finalización</label><input type="date" id="aFin"></div>
+    <div class="f"><label for="aEst">Estado</label><select id="aEst"></select></div>
+    <div class="f"><label for="aMar">Empresa</label><select id="aMar"></select></div>
+  </div>
+  <p class="err" role="alert" hidden></p>
+  <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dAv"><form id="formAv">
+  <h2>Editar avance</h2>
+  <div class="f"><label for="vFec">Fecha</label><input type="date" id="vFec" required></div>
+  <div class="f"><label for="vDet">Qué se hizo</label><textarea id="vDet" required></textarea></div>
+  <p class="err" role="alert" hidden></p>
+  <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dMail"><form id="formMail">
+  <h2>Enviar seguimiento</h2>
+  <div class="f"><label for="mTo">Para (separa varios con comas)</label><input id="mTo" required inputmode="email" autocomplete="email" list="contactos"><datalist id="contactos"></datalist></div>
+  <div class="f"><label for="mCc">Copia (opcional)</label><input id="mCc" inputmode="email"></div>
+  <div class="f"><label for="mAsu">Asunto</label><input id="mAsu" required maxlength="200"></div>
+  <div class="f"><label for="mMsg">Mensaje</label><textarea id="mMsg"></textarea></div>
+  <p class="muted" id="mInfo"></p>
+  <label class="chk"><input type="checkbox" id="mPdf" checked> Adjuntar el PDF del seguimiento</label>
+  <div id="mFiles"></div>
+  <p class="err" role="alert" hidden></p>
+  <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Enviar</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const URL_SB='https://lbbpnnvwtanurtjqgcqv.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxiYnBubnZ3dGFudXJ0anFnY3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3NjM2NDEsImV4cCI6MjA5MjMzOTY0MX0.a25lrgUlzDM4TSp4c6KOCQ3ERZnSk8-5r2y9DbhRPxg', BUCKET='planificacion', MAX_MB=20;
+const MARCAS={
+  rietmann:{n:'Rietmann Ibérica',c:'#C8102E'},
+  bocado:{n:'Bocado Functional Foods',c:'#E07A1F'},
+  lasingluten:{n:'La Sin Gluten',c:'#2E8B57'}
+};
+const ESTADOS={pendiente:'Pendiente',en_curso:'En curso',en_pausa:'En pausa',terminada:'Terminada'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fec=d=>d?d.slice(0,10).split('-').reverse().join('/'):'sin definir';
+const mb=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
+let SES=null; try{SES=JSON.parse(localStorage.getItem('bauer_session')||'null')}catch(e){}
+const TOKEN=SES&&SES.token;
+const sb=supabase.createClient(URL_SB,KEY,{auth:{persistSession:false},global:{headers:TOKEN?{'x-session-token':TOKEN}:{}}});
+let D={act:[],av:[],ar:[],en:[]}, marca='rietmann', abierta=null, editId=null, avId=null, mailIds=[];
+try{const m=localStorage.getItem('plan_marca'); if(MARCAS[m]) marca=m}catch(e){}
+
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,4000)}
+function bloquear(t,p){if(t)$('lockT').textContent=t;if(p)$('lockP').textContent=p;$('lock').hidden=false;$('app').hidden=true;$('tabs').hidden=true}
+async function q(p){const {data,error}=await p;if(error)throw error;return data}
+function msgErr(e){console.error(e);const m=(e&&e.message)||'';return /fetch|network/i.test(m)?'No hay conexión. Inténtalo de nuevo.':/row-level|JWT/i.test(m)?'Tu sesión ha caducado. Vuelve a entrar desde el portal.':'No se pudo completar: '+m}
+// Supabase devuelve 1000 filas como máximo por consulta: se piden por páginas
+async function todas(t){let r=[],i=0;for(;;){const p=await q(sb.from(t).select('*').order('id').range(i,i+999));r=r.concat(p);if(p.length<1000)return r;i+=1000}}
+async function cargar(){
+  const [act,av,ar,en]=await Promise.all(['plan_actividades','plan_avances','plan_archivos','plan_envios'].map(todas));
+  D={act,av,ar,en}; pintar();
+}
+const abiertaEst=a=>a.estado!=='terminada';
+const vencida=a=>abiertaEst(a)&&a.fecha_fin&&a.fecha_fin<hoy();
+const avDe=id=>D.av.filter(v=>v.actividad_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
+function visibles(){
+  const t=$('q').value.trim().toLowerCase(), e=$('fEst').value;
+  return D.act.filter(a=>a.marca===marca
+    &&(e===''||(e==='abiertas'?abiertaEst(a):e==='vencidas'?vencida(a):a.estado===e))
+    &&(!t||(a.titulo+' '+(a.descripcion||'')+' '+avDe(a.id).map(v=>v.detalle).join(' ')).toLowerCase().includes(t)))
+   .sort((a,b)=>(a.fecha_fin||'9999').localeCompare(b.fecha_fin||'9999')||a.id-b.id);
+}
+function plazo(a){
+  if(!abiertaEst(a)||!a.fecha_fin)return'';
+  const n=Math.round((Date.parse(a.fecha_fin)-Date.parse(hoy()))/864e5);
+  return n<0?` · <span class="late">Vencida hace ${-n} ${n===-1?'día':'días'}</span>`:n===0?' · <span class="late">Vence hoy</span>':n<=7?` · Vence en ${n} ${n===1?'día':'días'}`:'';
+}
+const chip=f=>`<span class="file"><button data-do="ver" data-id="${f.id}" title="${esc(f.nombre)}">${esc(f.nombre)} <span class="muted">${mb(f.tamano)}</span></button><button class="x" data-do="del-file" data-id="${f.id}" aria-label="Eliminar ${esc(f.nombre)}">×</button></span>`;
+function detalle(a){
+  const av=avDe(a.id), gen=D.ar.filter(f=>f.actividad_id===a.id&&!f.avance_id), en=D.en.filter(x=>x.actividad_id===a.id).reverse();
+  return `<div class="det">
+  ${a.descripcion?`<p class="desc">${esc(a.descripcion)}</p>`:''}
+  <div class="acts">
+    <button class="btn" data-do="editar" data-id="${a.id}">Editar</button>
+    <button class="btn" data-do="terminar" data-id="${a.id}">${a.estado==='terminada'?'Reabrir':'Marcar como terminada'}</button>
+    <button class="btn" data-do="pdf" data-id="${a.id}">Descargar PDF</button>
+    <button class="btn" data-do="mail" data-id="${a.id}">Enviar por mail</button>
+    <button class="btn del" data-do="borrar" data-id="${a.id}">Eliminar</button>
+  </div>
+  <h3>Avances</h3>
+  <form class="nuevo" data-id="${a.id}">
+    <div><label for="nF">Fecha</label><input type="date" id="nF" value="${hoy()}" required></div>
+    <div><label for="nD">Qué se hizo</label><textarea id="nD" required></textarea></div>
+    <div class="fin"><input type="file" id="nA" multiple aria-label="Archivos del avance"><button class="btn pri">Agregar avance</button></div>
+  </form>
+  <div>${av.map(v=>`<div class="av"><time>${fec(v.fecha)}</time><div><div class="tx">${esc(v.detalle)}</div><div class="files">${D.ar.filter(f=>f.avance_id===v.id).map(chip).join('')}</div></div>
+    <div><button class="link" data-do="ed-av" data-id="${v.id}">Editar</button><button class="link" data-do="del-av" data-id="${v.id}">Eliminar</button></div></div>`).join('')||'<p class="muted">Todavía no hay avances.</p>'}</div>
+  <h3>Archivos de la actividad</h3>
+  <div class="files">${gen.map(chip).join('')}</div>
+  <p><input type="file" data-up="${a.id}" multiple aria-label="Subir archivos a la actividad"></p>
+  ${en.length?`<h3>Envíos</h3>${en.map(x=>`<div class="muted">${new Date(x.created_at).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})} · ${esc(x.destinatario)} · ${x.ok?'Enviado':'<span class="late">No enviado</span>'}</div>`).join('')}`:''}
+  </div>`;
+}
+function pintar(){
+  document.documentElement.style.setProperty('--marca',MARCAS[marca].c);
+  $('tabs').innerHTML=Object.entries(MARCAS).map(([k,m])=>`<button role="tab" data-marca="${k}" aria-selected="${k===marca}">${m.n}<span class="n">${D.act.filter(a=>a.marca===k&&abiertaEst(a)).length}</span></button>`).join('');
+  const l=visibles(), hay=D.act.some(a=>a.marca===marca);
+  // conserva lo que se estaba escribiendo en el avance nuevo
+  const nd=$('nD'), borr=nd&&nd.value?{id:nd.closest('form').dataset.id,t:nd.value,f:$('nF').value}:null;
+  $('lista').innerHTML=l.map(a=>{const u=avDe(a.id)[0];return `<article class="act ${abierta===a.id?'open':''}"><button class="sum" data-do="abrir" data-id="${a.id}" aria-expanded="${abierta===a.id}">
+    <h2>${esc(a.titulo)}</h2><span class="est ${a.estado}">${ESTADOS[a.estado]}</span>
+    <span class="meta">${fec(a.fecha_inicio)} a ${fec(a.fecha_fin)}${plazo(a)}${u?` · Último avance ${fec(u.fecha)}`:' · Sin avances'}</span></button>${abierta===a.id?detalle(a):''}</article>`}).join('')
+   ||`<div class="vacio"><p>${hay?'Ninguna actividad coincide con el filtro.':'Todavía no hay actividades en '+MARCAS[marca].n+'.'}</p>${hay?'':'<button class="btn pri" data-do="nueva">Nueva actividad</button>'}</div>`;
+  document.querySelectorAll('[data-do=pdf-lista],[data-do=mail-lista]').forEach(b=>b.disabled=!l.length);
+  if(borr&&$('nD')&&$('nD').closest('form').dataset.id===borr.id){$('nD').value=borr.t;$('nF').value=borr.f}
+}
+
+/* ---------- archivos ---------- */
+async function subir(files,actId,avId){
+  const mal=[];
+  for(const f of files){
+    if(f.size>MAX_MB*1048576){mal.push(f.name+' (supera '+MAX_MB+' MB)');continue}
+    const limpio=f.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]/g,'_').slice(-80);
+    const ruta=`${actId}/${Date.now()}_${Math.random().toString(36).slice(2,8)}_${limpio}`;
+    try{
+      await q(sb.storage.from(BUCKET).upload(ruta,f,{contentType:f.type||'application/octet-stream'}));
+      try{await q(sb.from('plan_archivos').insert({actividad_id:actId,avance_id:avId||null,nombre:f.name,ruta,tipo_mime:f.type||null,tamano:f.size}))}
+      catch(e){await sb.storage.from(BUCKET).remove([ruta]);throw e}
+    }catch(e){console.error(e);mal.push(f.name)}
+  }
+  if(mal.length)alert('No se pudieron subir:\n'+mal.join('\n'));
+  return !mal.length;
+}
+async function quitarArchivos(fs){if(fs.length)await q(sb.storage.from(BUCKET).remove(fs.map(f=>f.ruta)))}
+
+/* ---------- PDF ---------- */
+// Las fuentes de jsPDF no tienen flechas ni emojis: se cambian o se quitan
+const lim=s=>String(s??'').replace(/→/g,'->').replace(/←/g,'<-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/•/g,'-').replace(/…/g,'...').replace(/€/g,'EUR').replace(/\t/g,'  ').normalize('NFC').replace(/[^\n\x20-\x7E\xA0-\xFF]/g,'');
+function hacerPDF(acts){
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}), M=18, W=174, m=MARCAS[acts[0].marca];
+  let y=0; const rgb=m.c.match(/\w\w/g).map(x=>parseInt(x,16));
+  const cab=()=>{doc.setFillColor(20,17,15);doc.rect(0,0,210,20,'F');doc.setFillColor(...rgb);doc.rect(0,20,210,1.4,'F');
+    doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(lim(m.n),M,12.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Seguimiento al '+fec(hoy()),210-M,12.5,{align:'right'});y=32};
+  const sitio=h=>{if(y+h>279){doc.addPage();cab()}};
+  const texto=(s,x,w,sz,o={})=>{doc.setFontSize(sz);const lh=sz*.46;doc.setFont('helvetica',o.b?'bold':'normal');
+    for(const ln of doc.splitTextToSize(lim(s),w)){sitio(lh);doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(...(o.c||[20,17,15]));doc.text(ln,x,y);y+=lh}};
+  const gris=[107,102,95]; cab();
+  acts.forEach((a,i)=>{
+    if(i){y+=6;sitio(34);doc.setDrawColor(200);doc.line(M,y,M+W,y);y+=9}
+    texto(a.titulo,M,W,15,{b:1}); y+=1;
+    texto(`${ESTADOS[a.estado]}${vencida(a)?' (vencida)':''}  |  Inicio: ${fec(a.fecha_inicio)}  |  Fin: ${fec(a.fecha_fin)}`,M,W,9.5,{c:vencida(a)?[179,38,30]:gris});
+    if(a.descripcion){y+=2;texto(a.descripcion,M,W,10.5)}
+    y+=5; sitio(16); texto('Avances',M,W,11.5,{b:1}); y+=1.5;
+    const av=avDe(a.id);
+    if(!av.length)texto('Sin avances registrados.',M,W,10,{c:gris});
+    av.forEach(v=>{
+      sitio(10); doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20,17,15);doc.text(fec(v.fecha),M,y);
+      texto(v.detalle,M+26,W-26,10);
+      const fs=D.ar.filter(f=>f.avance_id===v.id);
+      if(fs.length)texto('Archivos: '+fs.map(f=>f.nombre).join(', '),M+26,W-26,8.5,{c:gris});
+      y+=2.5;
+    });
+    const gen=D.ar.filter(f=>f.actividad_id===a.id&&!f.avance_id);
+    if(gen.length){y+=2;texto('Archivos de la actividad: '+gen.map(f=>f.nombre).join(', '),M,W,8.5,{c:gris})}
+  });
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...gris);doc.text(`Página ${i} de ${n}`,210-M,289,{align:'right'})}
+  return doc;
+}
+const nomPDF=acts=>('Seguimiento_'+(acts.length===1?acts[0].titulo:MARCAS[acts[0].marca].n)).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\-]+/g,'_').slice(0,70)+'_'+hoy()+'.pdf';
+
+/* ---------- mail ---------- */
+function abrirMail(acts){
+  mailIds=acts.map(a=>a.id); const una=acts.length===1, f=$('formMail'); f.reset(); err(f,'');
+  $('mAsu').value='Seguimiento: '+(una?acts[0].titulo:MARCAS[acts[0].marca].n);
+  $('mMsg').value='Hola:\n\nTe comparto el seguimiento de '+(una?'esta actividad':'las actividades')+' con los avances hasta hoy.\n\nUn saludo,\n'+(SES.nombre||'');
+  $('mInfo').textContent=una?'El mail incluye la actividad con todos sus avances.':`El mail incluye las ${acts.length} actividades de la lista con todos sus avances.`;
+  const fs=D.ar.filter(x=>mailIds.includes(x.actividad_id));
+  $('mFiles').innerHTML=fs.map(x=>`<label class="chk"><input type="checkbox" value="${x.id}"> <span>${esc(x.nombre)} <span class="muted">${mb(x.tamano)}</span></span></label>`).join('');
+  $('contactos').innerHTML=[...new Set(D.en.flatMap(e=>e.destinatario.split(', ')))].map(e=>`<option value="${esc(e)}">`).join('');
+  $('dMail').showModal();
+}
+async function enviarMail(){
+  const acts=mailIds.map(i=>D.act.find(a=>a.id===i));
+  const b={to:$('mTo').value,cc:$('mCc').value,asunto:$('mAsu').value,mensaje:$('mMsg').value,actividad_ids:mailIds,
+    archivo_ids:[...$('mFiles').querySelectorAll('input:checked')].map(c=>+c.value)};
+  if($('mPdf').checked){b.pdf=hacerPDF(acts).output('datauristring').split(',')[1];b.filename=nomPDF(acts)}
+  const r=await fetch(URL_SB+'/functions/v1/planificacion-mail',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY,'x-session-token':TOKEN},body:JSON.stringify(b)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){cargar().catch(()=>{});const e=new Error(j.error||'No se pudo enviar el mail');e.propio=1;throw e}
+}
+
+/* ---------- formularios ---------- */
+function err(f,t){const e=f.querySelector('.err');e.textContent=t;e.hidden=!t}
+function alGuardar(id,fn,ok){$(id).addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,b=f.querySelector('.pie .pri');err(f,'');b.disabled=true;
+  try{const r=await fn();if(r===false)return;f.closest('dialog').close();toast(ok);await cargar()}catch(e){err(f,e.propio?e.message:msgErr(e))}finally{b.disabled=false}})}
+function abrirAct(a){
+  editId=a?a.id:null; err($('formAct'),''); $('dActT').textContent=a?'Editar actividad':'Nueva actividad';
+  $('aTit').value=a?a.titulo:'';$('aDesc').value=a&&a.descripcion||'';$('aIni').value=a?a.fecha_inicio:hoy();$('aFin').value=a&&a.fecha_fin||'';
+  $('aEst').value=a?a.estado:'en_curso';$('aMar').value=a?a.marca:marca;$('dAct').showModal();$('aTit').focus();
+}
+alGuardar('formAct',async()=>{
+  const r={titulo:$('aTit').value.trim(),descripcion:$('aDesc').value.trim()||null,fecha_inicio:$('aIni').value,fecha_fin:$('aFin').value||null,estado:$('aEst').value,marca:$('aMar').value,updated_at:new Date().toISOString()};
+  if(!r.titulo){err($('formAct'),'Escribe el nombre de la actividad.');return false}
+  if(r.fecha_fin&&r.fecha_fin<r.fecha_inicio){err($('formAct'),'La fecha de finalización no puede ser anterior a la de inicio.');return false}
+  const d=await q(editId?sb.from('plan_actividades').update(r).eq('id',editId).select():sb.from('plan_actividades').insert(r).select());
+  if(!d.length)throw new Error('row-level');
+  if(!editId){abierta=d[0].id;$('q').value='';if(r.estado!=='terminada')$('fEst').value='abiertas';else $('fEst').value=''}
+  cambiarMarca(r.marca);
+},'Actividad guardada');
+alGuardar('formAv',async()=>{
+  const t=$('vDet').value.trim(); if(!t){err($('formAv'),'Escribe qué se hizo.');return false}
+  const d=await q(sb.from('plan_avances').update({fecha:$('vFec').value,detalle:t}).eq('id',avId).select()); if(!d.length)throw new Error('row-level');
+},'Avance guardado');
+alGuardar('formMail',enviarMail,'Mail enviado');
+
+function cambiarMarca(m){marca=m;try{localStorage.setItem('plan_marca',m)}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-marca]');if(b){cambiarMarca(b.dataset.marca);abierta=null;pintar()}});
+$('q').addEventListener('input',pintar);$('fEst').addEventListener('change',pintar);
+document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+$('app').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-do]'); if(!b)return; const id=+b.dataset.id, a=D.act.find(x=>x.id===id);
+  try{switch(b.dataset.do){
+    case'nueva':abrirAct();break;
+    case'abrir':abierta=abierta===id?null:id;pintar();break;
+    case'editar':abrirAct(a);break;
+    case'terminar':{const n=a.estado==='terminada'?'en_curso':'terminada';await q(sb.from('plan_actividades').update({estado:n,updated_at:new Date().toISOString()}).eq('id',id));toast(n==='terminada'?'Actividad terminada. La encuentras en el filtro Terminadas.':'Actividad reabierta');await cargar();break}
+    case'pdf':hacerPDF([a]).save(nomPDF([a]));break;
+    case'pdf-lista':{const l=visibles();hacerPDF(l).save(nomPDF(l));break}
+    case'mail':abrirMail([a]);break;
+    case'mail-lista':abrirMail(visibles());break;
+    case'borrar':if(!confirm(`¿Eliminar "${a.titulo}" con todos sus avances y archivos? No se puede deshacer.`))break;
+      await quitarArchivos(D.ar.filter(f=>f.actividad_id===id));await q(sb.from('plan_actividades').delete().eq('id',id));abierta=null;toast('Actividad eliminada');await cargar();break;
+    case'ed-av':{const v=D.av.find(x=>x.id===id);avId=id;err($('formAv'),'');$('vFec').value=v.fecha;$('vDet').value=v.detalle;$('dAv').showModal();break}
+    case'del-av':if(!confirm('¿Eliminar este avance y sus archivos? No se puede deshacer.'))break;
+      await quitarArchivos(D.ar.filter(f=>f.avance_id===id));await q(sb.from('plan_avances').delete().eq('id',id));toast('Avance eliminado');await cargar();break;
+    case'ver':{const f=D.ar.find(x=>x.id===id),w=window.open('','_blank');
+      try{const s=await q(sb.storage.from(BUCKET).createSignedUrl(f.ruta,300));if(w)w.location=s.signedUrl;else location.href=s.signedUrl}catch(x){if(w)w.close();throw x}break}
+    case'del-file':{const f=D.ar.find(x=>x.id===id);if(!confirm(`¿Eliminar el archivo "${f.nombre}"? No se puede deshacer.`))break;
+      await quitarArchivos([f]);await q(sb.from('plan_archivos').delete().eq('id',id));toast('Archivo eliminado');await cargar();break}
+  }}catch(x){toast(msgErr(x))}
+});
+$('app').addEventListener('submit',async e=>{
+  const f=e.target.closest('.nuevo'); if(!f)return; e.preventDefault(); const b=f.querySelector('.pri'),t=$('nD').value.trim(); if(!t)return; b.disabled=true;b.textContent='Guardando…';
+  try{const id=+f.dataset.id,fs=[...$('nA').files];const [v]=await q(sb.from('plan_avances').insert({actividad_id:id,fecha:$('nF').value,detalle:t}).select());
+    $('nD').value='';const ok=await subir(fs,id,v.id);if(ok)toast('Avance agregado');await cargar()}
+  catch(x){toast(msgErr(x));b.disabled=false;b.textContent='Agregar avance'}
+});
+$('app').addEventListener('change',async e=>{const i=e.target.closest('[data-up]');if(!i||!i.files.length)return;i.disabled=true;toast('Subiendo archivos…');
+  try{if(await subir([...i.files],+i.dataset.up,null))toast('Archivos subidos');await cargar()}catch(x){toast(msgErr(x));i.disabled=false}});
+
+(async function(){
+  $('aEst').innerHTML=Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('aMar').innerHTML=Object.entries(MARCAS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+  if(!TOKEN)return bloquear();
+  try{
+    if(!await q(sb.rpc('plan_permitido')))return bloquear();
+    await cargar(); $('tabs').hidden=false; $('app').hidden=false;
+  }catch(e){bloquear('No se pudo abrir Planificación',msgErr(e))}
+})();
+</script>
+</body>
+</html>
