@@ -271,7 +271,7 @@
   .card-proyectos .go{ color:#B0602A; }
   .card-proyectos p{ color:#4A4741; }
 
-  /* card-planificacion: privada, solo se muestra a quien figura en plan_acceso */
+  /* card-planificacion: cada usuario ve solo su planificación */
   .card-planificacion{
     background:var(--paper);
     color:var(--ink);
@@ -1270,9 +1270,9 @@
 
       <a class="card card-planificacion" id="cardPlanificacion" style="display:none" data-modulo="planificacion" data-keywords="actividades avances seguimiento tareas" href="planificacion.html" target="_top">
         <div>
-          <div class="eyebrow">Módulo 12 · Privado</div>
+          <div class="eyebrow">Módulo 12</div>
           <h2>Planificación</h2>
-          <p>Actividades por empresa con fechas, avances, archivos, PDF y envío por mail.</p>
+          <p>Tu planificación personal: actividades, próximos pasos, calendario y avances. Solo la ves tú.</p>
         </div>
         <div class="go">
           Entrar
@@ -1342,7 +1342,8 @@
         { key:'etiquetas',            label:'Etiquetas' },
         { key:'informes',             label:'Informes y Ventas' },
         { key:'agenda',               label:'Agenda' },
-        { key:'proyectos',            label:'Proyectos' }
+        { key:'proyectos',            label:'Proyectos' },
+        { key:'planificacion',        label:'Planificación' }
       ];
 
       // Nota: ya no se lee/escribe la tabla usuarios_bauerlemans directo.
@@ -1400,7 +1401,7 @@
         topControls.classList.remove('hidden');
         adminBtn.classList.toggle('hidden', !user.admin);
         loadTodayEvents(user.id);
-        // Planificación es personal: el servidor decide quién la ve
+        // Planificación: se consulta el permiso al servidor para que aparezca sin tener que volver a entrar
         document.getElementById('cardPlanificacion').style.display = 'none';
         sbRpc('plan_permitido', {}).then(function(ok){
           document.getElementById('cardPlanificacion').style.display = ok === true ? '' : 'none';
